@@ -49,3 +49,52 @@ jobs:
           python -m alembic check
           python -m alembic downgrade base
           python -m alembic upgrade head
+
+  docker:
+    # Monta a imagem e liga do mesmo jeito que o Render (render.yaml).
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: financeiro
+          POSTGRES_PASSWORD: senha_so_do_ci
+          POSTGRES_DB: financeiro
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Montar a imagem
+        run: docker build -t controle-financeiro .
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Ligar como no Render e testar
+        run: |
+          pip install pyyaml
+          COMANDO=$(python -c "import shlex, yaml; print(shlex.split(yaml.safe_load(open('render.yaml'))['services'][0]['dockerCommand'])[2])")
+          echo "Comando do Render: $COMANDO"
+          docker run -d --name api --network host \
+            -e PORT=10000 \
+            -e DATABASE_URL=postgresql://financeiro:senha_so_do_ci@localhost:5432/financeiro \
+            -e JWT_SECRET=chave-usada-somente-no-ci-do-github-actions \
+            controle-financeiro sh -c "$COMANDO"
+          for i in $(seq 30); do curl -sf http://localhost:10000/saude && break; sleep 1; done
+          curl -sf http://localhost:10000/saude
+          curl -sf -X POST http://localhost:10000/usuarios \
+            -H 'content-type: application/json' \
+            -d '{"email": "ci@example.com", "senha": "senha-forte-123"}'
+
+      - name: Mostrar o log da API
+        if: always()
+        run: docker logs api

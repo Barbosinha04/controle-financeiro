@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: controle-financeiro
+    runtime: docker
+    plan: free
+    region: virginia
+    healthCheckPath: /saude
+    # O plano grátis não tem passo separado de migração, então as tabelas são
+    # atualizadas toda vez que a API liga. O Render define a porta em $PORT.
+    dockerCommand: sh -c "alembic upgrade head && exec fastapi run app/main.py --host 0.0.0.0 --port $PORT"
+    envVars:
+      # Pedido na criação do serviço: cole o endereço do Neon.
+      - key: DATABASE_URL
+        sync: false
+      # O Render gera uma chave aleatória sozinho.
+      - key: JWT_SECRET
+        generateValue: true

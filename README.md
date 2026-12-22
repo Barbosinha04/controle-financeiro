@@ -159,25 +159,23 @@ A resposta vem assim: `{"itens": [...], "total": 120, "pagina": 2, "tamanho": 50
 
 Os testes usam um banco temporário na memória, então não mexem nos seus dados.
 
-## Deploy (Fly.io + Neon)
+## Deploy (Render + Neon)
 
-O projeto está pronto para rodar no Fly.io (arquivos `Dockerfile` e `fly.toml`), mas ainda não foi
-publicado. O banco é um PostgreSQL gratuito no Neon. A cada deploy, o Fly roda `alembic upgrade head` antes de pôr a versão nova no ar. A
-máquina desliga quando ninguém usa e liga sozinha no próximo acesso (o primeiro pedido demora
-alguns segundos).
+A API roda no Render (plano grátis, com o `Dockerfile` do projeto) e o banco é um PostgreSQL
+gratuito no Neon. Toda a configuração está em [`render.yaml`](render.yaml):
 
-As senhas ficam guardadas no Fly, nunca no código:
+- Ao ligar, a API roda `alembic upgrade head`, para as tabelas estarem sempre atualizadas.
+- O `JWT_SECRET` é gerado pelo próprio Render, e o `DATABASE_URL` é colado no painel. Nenhuma
+  senha fica no código.
+- Cada envio para a branch `main` publica uma versão nova sozinho.
+- No plano grátis, a API dorme depois de 15 minutos sem uso, e o primeiro acesso depois disso
+  demora uns 50 segundos.
 
-```powershell
-fly secrets set DATABASE_URL="endereço do Neon" JWT_SECRET="chave gerada"
-```
+Para publicar a sua cópia:
 
-Para publicar uma versão nova:
+[![Deploy no Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Barbosinha04/controle-financeiro)
 
-```powershell
-.venv\Scripts\python -m pytest
-fly deploy
-```
+O `Dockerfile` e o `fly.toml` também permitem publicar no Fly.io, com `fly deploy`.
 
 ## Próximas etapas
 
