@@ -5,9 +5,22 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
+[![No ar na Vercel](https://img.shields.io/badge/no%20ar-Vercel-000000?logo=vercel&logoColor=white)](https://controle-financeiro-peach-pi.vercel.app/docs)
 
 API REST para controlar receitas e despesas: cada pessoa cria a própria conta, organiza os gastos
 em categorias com limite mensal e vê o saldo do mês, com aviso quando passa do limite.
+
+## Teste agora
+
+**https://controle-financeiro-peach-pi.vercel.app/docs**
+
+A documentação abre no navegador e dá para usar a API por ela, sem instalar nada:
+
+1. Crie uma conta em `POST /usuarios` (**Try it out** → **Execute**).
+2. Clique em **Authorize** e entre com o e-mail (no campo `username`) e a senha.
+3. Crie categorias e transações e veja o resultado em `GET /saldo/mensal`.
+
+![Documentação da API no ar](docs/swagger.png)
 
 ## O que ela faz
 
@@ -55,7 +68,7 @@ perder centavos em contas como 0,1 + 0,2.
 | Banco | PostgreSQL (Neon), SQLAlchemy 2 e Alembic para as migrações |
 | Login | PyJWT e pwdlib (Argon2) |
 | Testes | pytest, rodando a cada envio no GitHub Actions, com as migrações conferidas num PostgreSQL |
-| Deploy | Docker e Fly.io |
+| Deploy | Vercel (região de São Paulo), com Docker, Render e Fly.io como alternativas |
 
 ## Como o código está organizado
 
@@ -159,23 +172,26 @@ A resposta vem assim: `{"itens": [...], "total": 120, "pagina": 2, "tamanho": 50
 
 Os testes usam um banco temporário na memória, então não mexem nos seus dados.
 
-## Deploy (Render + Neon)
+## Deploy (Vercel + Neon)
 
-A API roda no Render (plano grátis, com o `Dockerfile` do projeto) e o banco é um PostgreSQL
-gratuito no Neon. Toda a configuração está em [`render.yaml`](render.yaml):
+A API está no ar em <https://controle-financeiro-peach-pi.vercel.app>, na Vercel, e o banco é um PostgreSQL gratuito no Neon, os dois na
+região de São Paulo.
 
-- Ao ligar, a API roda `alembic upgrade head`, para as tabelas estarem sempre atualizadas.
-- O `JWT_SECRET` é gerado pelo próprio Render, e o `DATABASE_URL` é colado no painel. Nenhuma
-  senha fica no código.
+- A Vercel reconhece o FastAPI sozinha em `app/main.py`. As configurações ficam em
+  [`vercel.json`](vercel.json), e o [`.vercelignore`](.vercelignore) impede que o `.env`, o banco
+  local e o `.venv` sejam enviados.
+- O `DATABASE_URL` vem da ligação do banco Neon com o projeto na Vercel, e o `JWT_SECRET` fica
+  guardado como segredo. Nenhuma senha fica no código.
 - Cada envio para a branch `main` publica uma versão nova sozinho.
-- No plano grátis, a API dorme depois de 15 minutos sem uso, e o primeiro acesso depois disso
-  demora uns 50 segundos.
+- As tabelas são criadas ou atualizadas rodando `alembic upgrade head` apontando para o Neon.
 
-Para publicar a sua cópia:
+Também dá para publicar em outros lugares com os arquivos que já estão no projeto:
 
-[![Deploy no Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Barbosinha04/controle-financeiro)
+- **Render:** o [`render.yaml`](render.yaml) usa o `Dockerfile`, e o GitHub Actions testa a imagem a cada envio.
 
-O `Dockerfile` e o `fly.toml` também permitem publicar no Fly.io, com `fly deploy`.
+  [![Deploy no Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Barbosinha04/controle-financeiro)
+
+- **Fly.io:** `fly deploy`, usando o `fly.toml`.
 
 ## Próximas etapas
 
@@ -184,4 +200,4 @@ O `Dockerfile` e o `fly.toml` também permitem publicar no Fly.io, com `fly depl
 - [x] Categorias
 - [x] Limite mensal e saldo
 - [x] Filtros e paginação
-- [ ] Deploy
+- [x] Deploy na Vercel

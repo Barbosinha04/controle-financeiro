@@ -113,3 +113,9 @@ def test_endereco_do_postgres_usa_psycopg(url: str) -> None:
 
     config = Settings(database_url=url, jwt_secret="x" * 32)
     assert config.database_url == "postgresql+psycopg://u:s@host:5432/db"
+
+
+def test_endereco_principal_leva_para_a_documentacao(visitante: TestClient) -> None:
+    resposta = visitante.get("/", follow_redirects=False)
+    assert resposta.status_code == 307
+    assert resposta.headers["location"] == "/docs"

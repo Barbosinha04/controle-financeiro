@@ -1,0 +1,11 @@
+# Nunca enviar segredos, o banco local nem o ambiente do Python.
+.env
+.env.*
+!.env.example
+.venv/
+*.db
+__pycache__/
+.pytest_cache/
+.git/
+.github/
+tests/

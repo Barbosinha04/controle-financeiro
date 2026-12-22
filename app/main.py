@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.erros import ErroDaApi
 from app.routes import categorias, saldo, transacoes, usuarios
@@ -9,6 +9,12 @@ app.include_router(usuarios.router)
 app.include_router(categorias.router)
 app.include_router(transacoes.router)
 app.include_router(saldo.router)
+
+
+@app.get("/", include_in_schema=False)
+def inicio() -> RedirectResponse:
+    """Quem abre o endereço principal cai direto na documentação."""
+    return RedirectResponse("/docs")
 
 
 @app.get("/saude", tags=["Servidor"])

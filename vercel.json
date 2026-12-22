@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["gru1"],
+  "functions": {
+    "app/main.py": {
+      "excludeFiles": "{tests/**,alembic/**,alembic.ini,Dockerfile,fly.toml,render.yaml,docker-compose.yml,*.db,.venv/**}"
+    }
+  }
+}
