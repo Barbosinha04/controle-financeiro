@@ -1,0 +1,27 @@
+app = "controle-financeiro-f48887"
+primary_region = "iad"
+
+[build]
+
+[deploy]
+  # Cria ou atualiza as tabelas antes de cada versão nova entrar no ar.
+  release_command = "alembic upgrade head"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Desliga quando ninguém usa e liga sozinho no próximo acesso (economiza).
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/saude"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
