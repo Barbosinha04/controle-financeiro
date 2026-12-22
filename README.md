@@ -1,6 +1,74 @@
 # Controle Financeiro
 
-API para registrar receitas e despesas, feita com FastAPI, SQLAlchemy e PostgreSQL.
+[![Testes](https://github.com/Barbosinha04/controle-financeiro/actions/workflows/testes.yml/badge.svg)](https://github.com/Barbosinha04/controle-financeiro/actions/workflows/testes.yml)
+![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
+
+API REST para controlar receitas e despesas: cada pessoa cria a própria conta, organiza os gastos
+em categorias com limite mensal e vê o saldo do mês, com aviso quando passa do limite.
+
+## O que ela faz
+
+- **Login com JWT:** senhas guardadas com hash Argon2, e cada usuário só vê e mexe nos próprios dados.
+- **Transações:** cadastro, edição e exclusão de receitas e despesas, com filtros por tipo,
+  categoria, período e texto, e paginação.
+- **Categorias com limite mensal:** mostra quanto foi gasto, quanto resta e se o limite estourou.
+- **Saldo:** geral e por mês, calculado na hora a partir das transações, para nunca ficar desatualizado.
+- **Validação:** valor negativo, data inválida ou campo vazio são recusados com erro claro, e o
+  banco tem uma segunda trava para os mesmos casos.
+
+## Exemplo
+
+Com um limite de R$ 400 em Mercado, uma receita de R$ 1.500 e uma despesa de R$ 430 no mercado,
+`GET /saldo/mensal` devolve:
+
+```json
+{
+  "ano": 2026,
+  "mes": 12,
+  "receitas": "1500.00",
+  "despesas": "430.00",
+  "saldo": "1070.00",
+  "categorias": [
+    {
+      "id": 1,
+      "nome": "Mercado",
+      "gasto": "430.00",
+      "limite_mensal": "400.00",
+      "restante": "-30.00",
+      "estourou": true
+    }
+  ]
+}
+```
+
+Os valores vêm como texto (`"430.00"`) e são guardados como `Decimal`, nunca `float`, para não
+perder centavos em contas como 0,1 + 0,2.
+
+## Tecnologias
+
+| Parte | Ferramenta |
+|---|---|
+| API | FastAPI e Pydantic |
+| Banco | PostgreSQL (Neon), SQLAlchemy 2 e Alembic para as migrações |
+| Login | PyJWT e pwdlib (Argon2) |
+| Testes | pytest, rodando a cada envio no GitHub Actions, com as migrações conferidas num PostgreSQL |
+| Deploy | Docker e Fly.io |
+
+## Como o código está organizado
+
+Cada pedido passa por camadas com uma função só:
+
+```text
+app/
+├── routes/     # recebe o pedido e devolve a resposta
+├── schemas/    # confere os dados que chegam e os que saem
+├── services/   # regras de negócio: saldo, limite, quem é dono de quê
+├── models/     # as tabelas do banco
+└── seguranca.py, dependencias.py   # senhas, tokens e usuário logado
+```
 
 ## Como rodar
 
@@ -93,8 +161,8 @@ Os testes usam um banco temporário na memória, então não mexem nos seus dado
 
 ## Deploy (Fly.io + Neon)
 
-A API roda no Fly.io (arquivos `Dockerfile` e `fly.toml`) e o banco é um PostgreSQL gratuito no
-Neon. A cada deploy, o Fly roda `alembic upgrade head` antes de pôr a versão nova no ar. A
+O projeto está pronto para rodar no Fly.io (arquivos `Dockerfile` e `fly.toml`), mas ainda não foi
+publicado. O banco é um PostgreSQL gratuito no Neon. A cada deploy, o Fly roda `alembic upgrade head` antes de pôr a versão nova no ar. A
 máquina desliga quando ninguém usa e liga sozinha no próximo acesso (o primeiro pedido demora
 alguns segundos).
 

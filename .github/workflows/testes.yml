@@ -1,0 +1,51 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+
+    # PostgreSQL de verdade, só para conferir as migrações.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: financeiro
+          POSTGRES_PASSWORD: senha_so_do_ci
+          POSTGRES_DB: financeiro
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://financeiro:senha_so_do_ci@localhost:5432/financeiro
+      JWT_SECRET: chave-usada-somente-no-ci-do-github-actions
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Rodar os testes
+        run: python -m pytest -q
+
+      - name: Conferir as migrações no PostgreSQL
+        run: |
+          python -m alembic upgrade head
+          python -m alembic check
+          python -m alembic downgrade base
+          python -m alembic upgrade head
